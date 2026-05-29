@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Pokédex</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: sans-serif;
+      background: #f0f0f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem;
+    }
+
+    h1 { color: #e3350d; font-size: 2.5rem; margin-bottom: 1.5rem; }
+
+    .busca {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .busca input {
+      padding: 0.6rem 1rem;
+      font-size: 1rem;
+      border: 2px solid #ccc;
+      border-radius: 8px;
+      outline: none;
+      width: 220px;
+    }
+
+    .busca button {
+      padding: 0.6rem 1.2rem;
+      background: #e3350d;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .busca button:hover { background: #c02d0b; }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      text-align: center;
+      width: 340px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      display: none;
+    }
+
+    .card img { width: 160px; height: 160px; }
+
+    .card h2 {
+      text-transform: capitalize;
+      font-size: 1.8rem;
+      margin: 0.5rem 0;
+    }
+
+    .tipo {
+      display: inline-block;
+      padding: 0.3rem 1rem;
+      border-radius: 20px;
+      color: white;
+      font-size: 0.9rem;
+      margin: 0.3rem;
+      text-transform: capitalize;
+    }
+
+    .stats { margin-top: 1rem; text-align: left; }
+
+    .stat-linha {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0.4rem 0;
+      font-size: 0.9rem;
+    }
+
+    .stat-barra-fundo {
+      flex: 1;
+      height: 8px;
+      background: #eee;
+      border-radius: 4px;
+      margin-left: 0.5rem;
+    }
+
+    .stat-barra {
+      height: 8px;
+      background: #e3350d;
+      border-radius: 4px;
+    }
+
+    .evolucao {
+      margin-top: 1.5rem;
+      text-align: left;
+    }
+
+    .evolucao h3 {
+      font-size: 1rem;
+      color: #555;
+      margin-bottom: 0.8rem;
+      border-top: 1px solid #eee;
+      padding-top: 1rem;
+    }
+
+    .evo-cadeia {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .evo-passo {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .evo-pokemon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 0.75rem;
+      text-transform: capitalize;
+      cursor: pointer;
+      padding: 0.3rem;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+
+    .evo-pokemon:hover { background: #f0f0f0; }
+    .evo-pokemon img { width: 56px; height: 56px; }
+
+    .evo-condicao {
+      font-size: 0.7rem;
+      color: #888;
+      text-align: center;
+      max-width: 60px;
+    }
+
+    .evo-seta {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: #aaa;
+      font-size: 1.2rem;
+    }
+
+    /* Botão adicionar à batalha */
+    .btn-batalha {
+      margin-top: 1.2rem;
+      width: 100%;
+      padding: 0.6rem;
+      background: #3a3a3a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-batalha:hover { background: #555; }
+    .btn-batalha:disabled { background: #aaa; cursor: default; }
+
+    /* Arena de batalha */
+    .arena {
+      display: none;
+      margin-top: 2rem;
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      width: 680px;
+      max-width: 95vw;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .arena h2 {
+      text-align: center;
+      color: #e3350d;
+      font-size: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .arena-slots {
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .slot {
+      flex: 1;
+      text-align: center;
+      border: 2px dashed #ddd;
+      border-radius: 12px;
+      padding: 1rem;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.3s;
+    }
+
+    .slot.preenchido { border: 2px solid #e3350d; }
+    .slot.vencedor { border: 3px solid gold; background: #fffbea; }
+    .slot.perdedor { opacity: 0.4; }
+
+    .slot img { width: 100px; height: 100px; }
+
+    .slot h3 {
+      text-transform: capitalize;
+      font-size: 1.1rem;
+      margin: 0.3rem 0;
+    }
+
+    .slot-vazio {
+      color: #bbb;
+      font-size: 0.9rem;
+    }
+
+    .poder-label {
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+      color: #888;
+    }
+
+    .poder-valor {
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #e3350d;
+    }
+
+    .vs {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #ccc;
+      align-self: center;
+    }
+
+    .arena-acoes {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .btn-lutar {
+      padding: 0.8rem 2rem;
+      background: #e3350d;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-lutar:hover { background: #c02d0b; }
+    .btn-lutar:disabled { background: #aaa; cursor: default; }
+
+    .btn-limpar {
+      padding: 0.8rem 1.5rem;
+      background: transparent;
+      color: #888;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .btn-limpar:hover { border-color: #aaa; color: #555; }
+
+    .resultado {
+      text-align: center;
+      margin-top: 1.2rem;
+      font-size: 1.2rem;
+      font-weight: bold;
+      min-height: 2rem;
+      color: #333;
+    }
+
+    .resultado .emoji { font-size: 2rem; }
+
+    .erro { color: red; margin-top: 1rem; }
+    .carregando { color: #888; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+
+  <h1>Pokédex</h1>
+
+  <div class="busca">
+    <input type="text" id="input" placeholder="Ex: pikachu, eevee..." />
+    <button onclick="buscar()">Buscar</button>
+  </div>
+
+  <div class="card" id="card">
+    <img id="imagem" src="" alt="sprite do pokémon" />
+    <h2 id="nome"></h2>
+    <div id="tipos"></div>
+    <div class="stats" id="stats"></div>
+    <div class="evolucao" id="evolucao">
+      <h3>🔁 Cadeia de Evolução</h3>
+      <div class="evo-cadeia" id="evo-cadeia"></div>
+    </div>
+    <button class="btn-batalha" id="btn-batalha" onclick="adicionarNaBatalha()">
+      ⚔️ Adicionar à batalha
+    </button>
+  </div>
+
+  <p class="carregando" id="carregando"></p>
+  <p class="erro" id="erro"></p>
+
+  <!-- Arena de batalha -->
+  <div class="arena" id="arena">
+    <h2>⚔️ Arena de Batalha</h2>
+    <div class="arena-slots">
+      <div class="slot" id="slot-1">
+        <span class="slot-vazio">Busque um pokémon<br>e adicione aqui</span>
+      </div>
+      <div class="vs">VS</div>
+      <div class="slot" id="slot-2">
+        <span class="slot-vazio">Busque um pokémon<br>e adicione aqui</span>
+      </div>
+    </div>
+
+    <div class="arena-acoes">
+      <button class="btn-lutar" id="btn-lutar" onclick="batalhar()" disabled>Lutar!</button>
+      <button class="btn-limpar" onclick="limparArena()">Limpar</button>
+    </div>
+
+    <div class="resultado" id="resultado"></div>
+  </div>
+
+  <script>
+    const BASE_URL = 'https://pokeapi.co/api/v2'
+
+    const coresTipo = {
+      fire: '#F08030', water: '#6890F0', electric: '#F8D030',
+      grass: '#78C850', ice: '#98D8D8', fighting: '#C03028',
+      poison: '#A040A0', ground: '#E0C068', flying: '#A890F0',
+      psychic: '#F85888', bug: '#A8B820', rock: '#B8A038',
+      ghost: '#705898', dragon: '#7038F8', dark: '#705848',
+      steel: '#B8B8D0', fairy: '#EE99AC', normal: '#A8A878'
+    }
+
+    const nomeStat = {
+      hp: 'HP', attack: 'Ataque', defense: 'Defesa',
+      'special-attack': 'Sp. Ataque', 'special-defense': 'Sp. Defesa',
+      speed: 'Velocidade'
+    }
+
+    // Guarda os pokémons em batalha e o atual da busca
+    let batalha = [null, null]
+    let pokemonAtual = null
+
+    // ─── Cálculo de poder ─────────────────────────────────────────────────
+    // Fórmula: HP×1 + Ataque×1.5 + Defesa×1 + Velocidade×1.2
+    // Pesos maiores para stats ofensivos e de velocidade
+    function calcularPoder(stats) {
+      const get = nome => stats.find(s => s.stat.name === nome)?.base_stat || 0
+      return Math.round(
+        get('hp') * 1 +
+        get('attack') * 1.5 +
+        get('defense') * 1 +
+        get('special-attack') * 1.2 +
+        get('speed') * 1.2
+      )
+    }
+
+    // ─── Adicionar pokémon na arena ───────────────────────────────────────
+    function adicionarNaBatalha() {
+      if (!pokemonAtual) return
+
+      // Preenche o slot vazio — slot 1 primeiro, depois slot 2
+      const slot = batalha[0] === null ? 0 : batalha[1] === null ? 1 : null
+
+      if (slot === null) {
+        alert('A arena já está cheia! Clique em "Limpar" para recomeçar.')
+        return
+      }
+
+      batalha[slot] = pokemonAtual
+      renderizarSlot(slot)
+
+      // Mostra a arena e libera o botão de lutar se os dois slots estiverem cheios
+      document.getElementById('arena').style.display = 'block'
+      document.getElementById('resultado').textContent = ''
+      document.getElementById('slot-1').className = 'slot preenchido'
+      document.getElementById('slot-2').className = 'slot' + (batalha[1] ? ' preenchido' : '')
+
+      if (batalha[0] && batalha[1]) {
+        document.getElementById('btn-lutar').disabled = false
+      }
+    }
+
+    function renderizarSlot(index) {
+      const p = batalha[index]
+      const poder = calcularPoder(p.stats)
+      const el = document.getElementById(`slot-${index + 1}`)
+
+      el.innerHTML = `
+        <img src="${p.sprites.front_default}" alt="${p.name}">
+        <h3>${p.name}</h3>
+        <span class="poder-label">Poder total</span>
+        <span class="poder-valor">${poder}</span>
+      `
+      el.classList.add('preenchido')
+    }
+
+    // ─── Batalha ──────────────────────────────────────────────────────────
+    function batalhar() {
+      if (!batalha[0] || !batalha[1]) return
+
+      const poder0 = calcularPoder(batalha[0].stats)
+      const poder1 = calcularPoder(batalha[1].stats)
+
+      const slot1 = document.getElementById('slot-1')
+      const slot2 = document.getElementById('slot-2')
+      const resultado = document.getElementById('resultado')
+
+      // Remove classes anteriores
+      slot1.className = 'slot preenchido'
+      slot2.className = 'slot preenchido'
+
+      if (poder0 > poder1) {
+        slot1.className = 'slot vencedor'
+        slot2.className = 'slot perdedor'
+        resultado.innerHTML = `
+          <div class="emoji">🏆</div>
+          <span style="text-transform:capitalize">${batalha[0].name}</span> venceu!<br>
+          <small style="color:#888;font-weight:normal">${poder0} vs ${poder1} de poder</small>
+        `
+      } else if (poder1 > poder0) {
+        slot2.className = 'slot vencedor'
+        slot1.className = 'slot perdedor'
+        resultado.innerHTML = `
+          <div class="emoji">🏆</div>
+          <span style="text-transform:capitalize">${batalha[1].name}</span> venceu!<br>
+          <small style="color:#888;font-weight:normal">${poder1} vs ${poder0} de poder</small>
+        `
+      } else {
+        resultado.innerHTML = `
+          <div class="emoji">🤝</div>
+          Empate! Os dois têm ${poder0} de poder.
+        `
+      }
+
+      document.getElementById('btn-lutar').disabled = true
+    }
+
+    // ─── Limpar arena ─────────────────────────────────────────────────────
+    function limparArena() {
+      batalha = [null, null]
+      document.getElementById('slot-1').className = 'slot'
+      document.getElementById('slot-1').innerHTML = '<span class="slot-vazio">Busque um pokémon<br>e adicione aqui</span>'
+      document.getElementById('slot-2').className = 'slot'
+      document.getElementById('slot-2').innerHTML = '<span class="slot-vazio">Busque um pokémon<br>e adicione aqui</span>'
+      document.getElementById('resultado').textContent = ''
+      document.getElementById('btn-lutar').disabled = true
+    }
+
+    // ─── Evolução ─────────────────────────────────────────────────────────
+    function traduzirCondicao(detalhes) {
+      if (!detalhes || detalhes.length === 0) return ''
+      const d = detalhes[0]
+      if (d.min_level)     return `nível ${d.min_level}`
+      if (d.item)          return `item: ${d.item.name}`
+      if (d.held_item)     return `segurar: ${d.held_item.name}`
+      if (d.known_move)    return `movimento: ${d.known_move.name}`
+      if (d.location)      return `local: ${d.location.name}`
+      if (d.min_happiness) return `felicidade ${d.min_happiness}`
+      if (d.min_beauty)    return `beleza ${d.min_beauty}`
+      if (d.time_of_day)   return d.time_of_day === 'day' ? 'durante o dia' : 'à noite'
+      if (d.trigger?.name === 'trade') return 'troca'
+      return d.trigger?.name || ''
+    }
+
+    function extrairPassos(cadeia) {
+      const passos = []
+      function percorrer(no, nomePai) {
+        for (const evolui of no.evolves_to) {
+          passos.push({ de: nomePai, para: evolui.species.name, condicao: traduzirCondicao(evolui.evolution_details) })
+          percorrer(evolui, evolui.species.name)
+        }
+      }
+      percorrer(cadeia, cadeia.species.name)
+      return passos
+    }
+
+    async function buscarSprite(nome) {
+      try {
+        const res = await fetch(`${BASE_URL}/pokemon/${nome}`)
+        const dados = await res.json()
+        return dados.sprites.front_default
+      } catch { return '' }
+    }
+
+    async function buscarEvolucao(urlEspecie) {
+      const resEspecie = await fetch(urlEspecie)
+      const especie = await resEspecie.json()
+      const resCadeia = await fetch(especie.evolution_chain.url)
+      const cadeia = await resCadeia.json()
+      return cadeia.chain
+    }
+
+    // ─── Busca principal ──────────────────────────────────────────────────
+    async function buscar() {
+      const input = document.getElementById('input').value
+      const card = document.getElementById('card')
+      const erro = document.getElementById('erro')
+      const carregando = document.getElementById('carregando')
+
+      erro.textContent = ''
+      card.style.display = 'none'
+      carregando.textContent = 'Buscando...'
+
+      if (!input) { carregando.textContent = ''; return }
+
+      try {
+        const res = await fetch(`${BASE_URL}/pokemon/${input.toLowerCase().trim()}`)
+        if (!res.ok) throw new Error('Pokémon não encontrado!')
+        const dados = await res.json()
+
+        // Salva o pokémon atual para poder adicionar na batalha
+        pokemonAtual = dados
+
+        // Atualiza o botão dependendo se a arena está cheia
+        const btnBatalha = document.getElementById('btn-batalha')
+        btnBatalha.disabled = batalha[0] !== null && batalha[1] !== null
+        btnBatalha.textContent = batalha[0] === null ? '⚔️ Adicionar à batalha (slot 1)' :
+                                  batalha[1] === null ? '⚔️ Adicionar à batalha (slot 2)' :
+                                  '⚔️ Arena cheia — limpe para continuar'
+
+        document.getElementById('imagem').src = dados.sprites.front_default
+        document.getElementById('nome').textContent = dados.name
+
+        const tiposEl = document.getElementById('tipos')
+        tiposEl.innerHTML = dados.types.map(t =>
+          `<span class="tipo" style="background:${coresTipo[t.type.name] || '#888'}">${t.type.name}</span>`
+        ).join('')
+
+        const statsEl = document.getElementById('stats')
+        statsEl.innerHTML = dados.stats.map(s =>
+          `<div class="stat-linha">
+            <span style="width:100px">${nomeStat[s.stat.name] || s.stat.name}</span>
+            <strong>${s.base_stat}</strong>
+            <div class="stat-barra-fundo">
+              <div class="stat-barra" style="width:${Math.min(s.base_stat,150)/150*100}%"></div>
+            </div>
+          </div>`
+        ).join('')
+
+        const cadeia = await buscarEvolucao(dados.species.url)
+        const passos = extrairPassos(cadeia)
+        const evoCadeiaEl = document.getElementById('evo-cadeia')
+
+        if (passos.length === 0) {
+          evoCadeiaEl.innerHTML = '<span style="color:#aaa;font-size:0.85rem">Este pokémon não evolui.</span>'
+        } else {
+          const nomesUnicos = [...new Set([passos[0].de, ...passos.map(p => p.para)])]
+          const sprites = {}
+          await Promise.all(nomesUnicos.map(async nome => { sprites[nome] = await buscarSprite(nome) }))
+
+          const porOrigem = {}
+          for (const p of passos) {
+            if (!porOrigem[p.de]) porOrigem[p.de] = []
+            porOrigem[p.de].push(p)
+          }
+
+          let html = ''
+          const base = passos[0].de
+          html += `<div class="evo-passo">
+            <div class="evo-pokemon" onclick="document.getElementById('input').value='${base}';buscar()">
+              <img src="${sprites[base]}" alt="${base}"><span>${base}</span>
+            </div></div>`
+
+          for (const origem of Object.keys(porOrigem)) {
+            html += `<div class="evo-seta">→</div><div style="display:flex;flex-direction:column;gap:0.5rem">`
+            for (const evo of porOrigem[origem]) {
+              html += `<div class="evo-passo"><div style="display:flex;flex-direction:column;align-items:center">
+                <span class="evo-condicao">${evo.condicao}</span>
+                <div class="evo-pokemon" onclick="document.getElementById('input').value='${evo.para}';buscar()">
+                  <img src="${sprites[evo.para]}" alt="${evo.para}"><span>${evo.para}</span>
+                </div></div></div>`
+            }
+            html += `</div>`
+          }
+          evoCadeiaEl.innerHTML = html
+        }
+
+        carregando.textContent = ''
+        card.style.display = 'block'
+
+      } catch (e) {
+        carregando.textContent = ''
+        erro.textContent = e.message
+      }
+    }
+
+    document.getElementById('input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') buscar()
+    })
+  </script>
+
+</body>
+</html>
