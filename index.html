@@ -2,614 +2,1150 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pokédex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    body {
-      font-family: sans-serif;
-      background: #f0f0f0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 2rem;
+    :root {
+      --accent: #e3350d;
+      --accent2: #e3350d;
+      --bg: #0b0b0e;
+      --bg2: #111115;
+      --bg3: #18181e;
+      --border: rgba(255,255,255,0.07);
+      --text: #ececec;
+      --muted: #5a5a6e;
+      --gold: #f5c842;
+      --transition-color: color 0.6s ease, background 0.6s ease, border-color 0.6s ease, box-shadow 0.6s ease;
     }
 
-    h1 { color: #e3350d; font-size: 2.5rem; margin-bottom: 1.5rem; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.8s ease;
+      overflow-x: hidden;
+    }
+
+    /* Brilho de fundo dinâmico */
+    .bg-glow {
+      position: fixed;
+      top: -30vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80vw;
+      height: 60vh;
+      background: radial-gradient(ellipse, var(--accent) 0%, transparent 65%);
+      opacity: 0.08;
+      pointer-events: none;
+      z-index: 0;
+      transition: background 0.8s ease, opacity 0.8s ease;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+      background-size: 56px 56px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Layout geral */
+    .page {
+      position: relative;
+      z-index: 1;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      animation: fadeDown 0.5s ease both;
+    }
+
+    .header-left h1 {
+      font-family: 'Unbounded', sans-serif;
+      font-size: clamp(2.2rem, 6vw, 3.5rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      background: linear-gradient(135deg, #fff 50%, #555 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-left p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.4rem;
+      letter-spacing: 0.04em;
+    }
+
+    .header-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      padding: 0.3rem 0.7rem;
+      transition: var(--transition-color);
+      white-space: nowrap;
+    }
+
+    /* Barra de busca */
+    .busca-wrap {
+      animation: fadeUp 0.5s 0.05s ease both;
+    }
 
     .busca {
       display: flex;
       gap: 0.5rem;
-      margin-bottom: 2rem;
+      width: 100%;
     }
 
     .busca input {
-      padding: 0.6rem 1rem;
-      font-size: 1rem;
-      border: 2px solid #ccc;
-      border-radius: 8px;
+      flex: 1;
+      padding: 0.9rem 1.3rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
       outline: none;
-      width: 220px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      min-width: 0;
+    }
+
+    .busca input::placeholder { color: var(--muted); }
+
+    .busca input:focus {
+      border-color: rgba(255,255,255,0.2);
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.04);
     }
 
     .busca button {
-      padding: 0.6rem 1.2rem;
-      background: #e3350d;
-      color: white;
+      padding: 0.9rem 1.6rem;
+      background: var(--accent);
+      color: #fff;
       border: none;
-      border-radius: 8px;
-      font-size: 1rem;
+      border-radius: 12px;
+      font-family: 'Unbounded', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
       cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+      text-transform: uppercase;
     }
 
-    .busca button:hover { background: #c02d0b; }
+    .busca button:hover { filter: brightness(1.15); }
+    .busca button:active { transform: scale(0.97); }
 
+    /* Feedback */
+    .feedback {
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-height: 1rem;
+      font-style: italic;
+    }
+    .feedback.erro { color: #f87171; font-style: normal; }
+
+    /* Card principal — layout de duas colunas */
     .card {
-      background: white;
-      border-radius: 16px;
-      padding: 2rem;
-      text-align: center;
-      width: 340px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
       display: none;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      overflow: hidden;
+      animation: fadeUp 0.4s ease both;
     }
 
-    .card img { width: 160px; height: 160px; }
+    .card-inner {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+    }
 
-    .card h2 {
+    @media (max-width: 680px) {
+      .card-inner { grid-template-columns: 1fr; }
+      .card-left { border-right: none !important; border-bottom: 1px solid var(--border); }
+    }
+
+    /* Coluna esquerda */
+    .card-left {
+      padding: 2.5rem 2rem;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      background: linear-gradient(160deg, var(--bg3) 0%, var(--bg2) 100%);
+      overflow: hidden;
+    }
+
+    /* Círculo de fundo na imagem */
+    .card-left::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -55%);
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0.06;
+      transition: background 0.8s ease;
+    }
+
+    .pokemon-id {
+      position: absolute;
+      top: 1.2rem;
+      left: 1.5rem;
+      font-family: 'Unbounded', sans-serif;
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+    }
+
+    /* Toggle shiny */
+    .shiny-toggle {
+      position: absolute;
+      top: 1rem;
+      right: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.35rem 0.7rem;
+      font-size: 0.7rem;
+      color: var(--muted);
+      transition: border-color 0.2s, color 0.2s;
+      user-select: none;
+    }
+
+    .shiny-toggle:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+    .shiny-toggle.ativo { color: var(--gold); border-color: var(--gold); }
+
+    .sprite-container { position: relative; margin-top: 2rem; }
+
+    .sprite-container img {
+      width: 180px;
+      height: 180px;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 12px 32px rgba(0,0,0,0.4));
+      transition: transform 0.4s ease, filter 0.4s ease, opacity 0.2s;
+      position: relative;
+      z-index: 1;
+    }
+
+    .sprite-container img:hover { transform: translateY(-8px) scale(1.06); }
+    .sprite-container img.shiny-mode { filter: drop-shadow(0 0 20px rgba(245,200,66,0.6)); }
+
+    .card-nome {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 900;
+      letter-spacing: -0.01em;
       text-transform: capitalize;
-      font-size: 1.8rem;
-      margin: 0.5rem 0;
+      margin-top: 1rem;
+      text-align: center;
+    }
+
+    .tipos {
+      display: flex;
+      gap: 0.4rem;
+      margin-top: 0.6rem;
+      flex-wrap: wrap;
+      justify-content: center;
     }
 
     .tipo {
-      display: inline-block;
-      padding: 0.3rem 1rem;
-      border-radius: 20px;
+      padding: 0.2rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
       color: white;
-      font-size: 0.9rem;
-      margin: 0.3rem;
-      text-transform: capitalize;
     }
 
-    .stats { margin-top: 1rem; text-align: left; }
+    /* Descrição */
+    .card-descricao {
+      margin-top: 1.2rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-style: italic;
+      text-align: center;
+      line-height: 1.6;
+    }
 
-    .stat-linha {
+    /* Troca de jogo */
+    .jogo-selector {
       display: flex;
-      justify-content: space-between;
+      gap: 0.3rem;
+      margin-top: 0.6rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .jogo-btn {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s;
+    }
+
+    .jogo-btn.ativo, .jogo-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-batalha {
+      margin-top: auto;
+      padding-top: 1.5rem;
+      width: 100%;
+    }
+
+    .btn-batalha button {
+      width: 100%;
+      padding: 0.8rem;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      letter-spacing: 0.02em;
+    }
+
+    .btn-batalha button:hover:not(:disabled) {
+      background: var(--bg3);
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    .btn-batalha button:disabled { color: var(--muted); cursor: default; }
+
+    /* Coluna direita */
+    .card-right {
+      padding: 2.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .secao-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.9rem;
+    }
+
+    /* Stats */
+    .stat-linha {
+      display: grid;
+      grid-template-columns: 110px 40px 1fr;
       align-items: center;
-      margin: 0.4rem 0;
-      font-size: 0.9rem;
+      gap: 0.6rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .stat-nome { font-size: 0.78rem; color: var(--muted); }
+
+    .stat-valor {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 500;
+      text-align: right;
     }
 
     .stat-barra-fundo {
-      flex: 1;
-      height: 8px;
-      background: #eee;
-      border-radius: 4px;
-      margin-left: 0.5rem;
+      height: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 999px;
+      overflow: hidden;
     }
 
     .stat-barra {
-      height: 8px;
-      background: #e3350d;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      width: 0;
+      transition: width 0.9s cubic-bezier(0.16,1,0.3,1), background 0.6s ease;
+    }
+
+    /* Fraquezas e resistências */
+    .tipo-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .tipo-chip {
+      padding: 0.2rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: white;
+      position: relative;
+    }
+
+    .tipo-chip .multiplicador {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.55rem;
+      padding: 0.1rem 0.25rem;
       border-radius: 4px;
+      border: 1px solid var(--border);
+      font-family: 'DM Mono', monospace;
     }
 
-    .evolucao {
-      margin-top: 1.5rem;
-      text-align: left;
-    }
+    .chip-fraco { outline: 1px solid rgba(255,255,255,0.1); }
 
-    .evolucao h3 {
-      font-size: 1rem;
-      color: #555;
-      margin-bottom: 0.8rem;
-      border-top: 1px solid #eee;
-      padding-top: 1rem;
-    }
-
+    /* Evolução */
     .evo-cadeia {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.3rem;
+      gap: 0.4rem;
     }
 
-    .evo-passo {
-      display: flex;
-      align-items: center;
-      gap: 0.3rem;
-    }
+    .evo-passo { display: flex; align-items: center; }
 
     .evo-pokemon {
       display: flex;
       flex-direction: column;
       align-items: center;
-      font-size: 0.75rem;
-      text-transform: capitalize;
       cursor: pointer;
-      padding: 0.3rem;
-      border-radius: 8px;
-      transition: background 0.2s;
+      padding: 0.4rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      transition: border-color 0.2s, background 0.2s;
+      gap: 0.15rem;
     }
 
-    .evo-pokemon:hover { background: #f0f0f0; }
-    .evo-pokemon img { width: 56px; height: 56px; }
+    .evo-pokemon:hover { border-color: var(--border); background: var(--bg3); }
+
+    .evo-pokemon img {
+      width: 60px;
+      height: 60px;
+      image-rendering: pixelated;
+    }
+
+    .evo-pokemon span {
+      font-size: 0.68rem;
+      text-transform: capitalize;
+      color: var(--muted);
+    }
 
     .evo-condicao {
-      font-size: 0.7rem;
-      color: #888;
+      font-size: 0.6rem;
+      color: var(--accent);
+      font-family: 'DM Mono', monospace;
       text-align: center;
-      max-width: 60px;
+      max-width: 68px;
+      transition: color 0.6s;
     }
 
     .evo-seta {
+      color: var(--muted);
+      font-size: 0.9rem;
       display: flex;
       flex-direction: column;
       align-items: center;
-      color: #aaa;
-      font-size: 1.2rem;
+      padding: 0 0.2rem;
     }
 
-    /* Botão adicionar à batalha */
-    .btn-batalha {
-      margin-top: 1.2rem;
-      width: 100%;
-      padding: 0.6rem;
-      background: #3a3a3a;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-
-    .btn-batalha:hover { background: #555; }
-    .btn-batalha:disabled { background: #aaa; cursor: default; }
-
-    /* Arena de batalha */
+    /* ─── ARENA ─────────────────────────────────── */
     .arena {
       display: none;
-      margin-top: 2rem;
-      background: white;
-      border-radius: 16px;
-      padding: 2rem;
-      width: 680px;
-      max-width: 95vw;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      overflow: hidden;
+      animation: fadeUp 0.4s ease both;
     }
 
-    .arena h2 {
-      text-align: center;
-      color: #e3350d;
-      font-size: 1.5rem;
-      margin-bottom: 1.5rem;
+    .arena-top {
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
+
+    .arena-titulo {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-limpar {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.35rem 0.8rem;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .btn-limpar:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
 
     .arena-slots {
-      display: flex;
-      justify-content: space-around;
-      align-items: flex-start;
+      display: grid;
+      grid-template-columns: 1fr 60px 1fr;
+      align-items: center;
       gap: 1rem;
+      padding: 1.5rem 2rem;
+    }
+
+    @media (max-width: 500px) {
+      .arena-slots { grid-template-columns: 1fr 36px 1fr; padding: 1rem; }
     }
 
     .slot {
-      flex: 1;
-      text-align: center;
-      border: 2px dashed #ddd;
-      border-radius: 12px;
-      padding: 1rem;
-      min-height: 200px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      transition: border-color 0.3s;
+      border: 1px dashed rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 1.5rem 1rem;
+      min-height: 190px;
+      text-align: center;
+      transition: border-color 0.3s, background 0.3s, opacity 0.4s, box-shadow 0.4s;
     }
 
-    .slot.preenchido { border: 2px solid #e3350d; }
-    .slot.vencedor { border: 3px solid gold; background: #fffbea; }
-    .slot.perdedor { opacity: 0.4; }
+    .slot.preenchido { border-style: solid; border-color: rgba(255,255,255,0.1); }
 
-    .slot img { width: 100px; height: 100px; }
+    .slot.vencedor {
+      border-color: var(--gold);
+      background: rgba(245,200,66,0.04);
+      box-shadow: 0 0 40px rgba(245,200,66,0.08);
+    }
+
+    .slot.perdedor { opacity: 0.25; }
+
+    .slot-vazio { font-size: 0.78rem; color: var(--muted); line-height: 1.6; }
+
+    .slot img { width: 88px; height: 88px; image-rendering: pixelated; }
 
     .slot h3 {
       text-transform: capitalize;
-      font-size: 1.1rem;
-      margin: 0.3rem 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 0.3rem 0 0.1rem;
     }
 
-    .slot-vazio {
-      color: #bbb;
-      font-size: 0.9rem;
+    .slot-poder-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.58rem;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
     }
 
-    .poder-label {
-      margin-top: 0.5rem;
-      font-size: 0.8rem;
-      color: #888;
+    .slot-poder-valor {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.1;
+      transition: color 0.6s;
     }
 
-    .poder-valor {
-      font-size: 1.3rem;
-      font-weight: bold;
-      color: #e3350d;
+    .vs-label {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: rgba(255,255,255,0.08);
+      letter-spacing: 0.06em;
+      text-align: center;
     }
 
-    .vs {
-      font-size: 2rem;
-      font-weight: bold;
-      color: #ccc;
-      align-self: center;
-    }
-
-    .arena-acoes {
+    .arena-footer {
+      padding: 0 2rem 2rem;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
+      align-items: center;
       gap: 1rem;
-      margin-top: 1.5rem;
     }
 
     .btn-lutar {
-      padding: 0.8rem 2rem;
-      background: #e3350d;
+      width: 100%;
+      padding: 1rem;
+      background: var(--accent);
       color: white;
       border: none;
-      border-radius: 8px;
+      border-radius: 12px;
+      font-family: 'Unbounded', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: filter 0.2s, transform 0.1s, background 0.6s;
+      text-transform: uppercase;
+    }
+
+    .btn-lutar:hover:not(:disabled) { filter: brightness(1.15); }
+    .btn-lutar:active:not(:disabled) { transform: scale(0.98); }
+    .btn-lutar:disabled { background: var(--bg3); color: var(--muted); cursor: default; }
+
+    .resultado { text-align: center; min-height: 2rem; }
+
+    .resultado-nome {
+      font-family: 'Unbounded', sans-serif;
       font-size: 1.1rem;
-      cursor: pointer;
-      transition: background 0.2s;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: capitalize;
     }
 
-    .btn-lutar:hover { background: #c02d0b; }
-    .btn-lutar:disabled { background: #aaa; cursor: default; }
-
-    .btn-limpar {
-      padding: 0.8rem 1.5rem;
-      background: transparent;
-      color: #888;
-      border: 2px solid #ddd;
-      border-radius: 8px;
-      font-size: 1rem;
-      cursor: pointer;
+    .resultado-detalhe {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      margin-top: 0.2rem;
     }
 
-    .btn-limpar:hover { border-color: #aaa; color: #555; }
+    /* ─── Cores por tipo ─────────────────────────── */
+    .tc-fire      { background: #b84010; }
+    .tc-water     { background: #1a5cb0; }
+    .tc-electric  { background: #a07808; }
+    .tc-grass     { background: #2e6e14; }
+    .tc-ice       { background: #1a7878; }
+    .tc-fighting  { background: #801818; }
+    .tc-poison    { background: #601880; }
+    .tc-ground    { background: #805010; }
+    .tc-flying    { background: #3830a0; }
+    .tc-psychic   { background: #981848; }
+    .tc-bug       { background: #486010; }
+    .tc-rock      { background: #605028; }
+    .tc-ghost     { background: #2c1858; }
+    .tc-dragon    { background: #2c0c98; }
+    .tc-dark      { background: #201010; }
+    .tc-steel     { background: #404060; }
+    .tc-fairy     { background: #782848; }
+    .tc-normal    { background: #383830; }
 
-    .resultado {
-      text-align: center;
-      margin-top: 1.2rem;
-      font-size: 1.2rem;
-      font-weight: bold;
-      min-height: 2rem;
-      color: #333;
+    /* ─── Animações ─────────────────────────────── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-14px); }
+      to   { opacity: 1; transform: translateY(0); }
     }
-
-    .resultado .emoji { font-size: 2rem; }
-
-    .erro { color: red; margin-top: 1rem; }
-    .carregando { color: #888; margin-top: 1rem; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
 
-  <h1>Pokédex</h1>
+<div class="bg-glow" id="bg-glow"></div>
+<div class="bg-grid"></div>
 
-  <div class="busca">
-    <input type="text" id="input" placeholder="Ex: pikachu, eevee..." />
-    <button onclick="buscar()">Buscar</button>
-  </div>
+<div class="page">
 
-  <div class="card" id="card">
-    <img id="imagem" src="" alt="sprite do pokémon" />
-    <h2 id="nome"></h2>
-    <div id="tipos"></div>
-    <div class="stats" id="stats"></div>
-    <div class="evolucao" id="evolucao">
-      <h3>🔁 Cadeia de Evolução</h3>
-      <div class="evo-cadeia" id="evo-cadeia"></div>
+  <header class="header">
+    <div class="header-left">
+      <h1>Pokédex</h1>
+      <p>Todas as gerações · PokeAPI</p>
     </div>
-    <button class="btn-batalha" id="btn-batalha" onclick="adicionarNaBatalha()">
-      ⚔️ Adicionar à batalha
-    </button>
+    <span class="header-tag" id="header-tag">REST API</span>
+  </header>
+
+  <div class="busca-wrap">
+    <div class="busca">
+      <input type="text" id="input" placeholder="Nome ou número · ex: pikachu, 6, mewtwo..." />
+      <button onclick="buscar()">Buscar</button>
+    </div>
   </div>
 
-  <p class="carregando" id="carregando"></p>
-  <p class="erro" id="erro"></p>
+  <p class="feedback" id="feedback"></p>
 
-  <!-- Arena de batalha -->
+  <!-- Card do pokémon -->
+  <div class="card" id="card">
+    <div class="card-inner">
+
+      <!-- Esquerda -->
+      <div class="card-left">
+        <span class="pokemon-id" id="pokemon-id"></span>
+
+        <div class="shiny-toggle" id="shiny-toggle" onclick="toggleShiny()">
+          ✦ Shiny
+        </div>
+
+        <div class="sprite-container">
+          <img id="imagem" src="" alt="sprite" />
+        </div>
+
+        <div class="card-nome" id="nome"></div>
+        <div class="tipos" id="tipos"></div>
+
+        <p class="card-descricao" id="descricao"></p>
+
+        <div class="jogo-selector" id="jogo-selector"></div>
+
+        <div class="btn-batalha">
+          <button id="btn-batalha" onclick="adicionarNaBatalha()">
+            ⚔ Adicionar à arena
+          </button>
+        </div>
+      </div>
+
+      <!-- Direita -->
+      <div class="card-right">
+
+        <div>
+          <div class="secao-label">Base Stats</div>
+          <div id="stats"></div>
+        </div>
+
+        <div>
+          <div class="secao-label">Fraquezas</div>
+          <div class="tipo-grid" id="fraquezas"></div>
+        </div>
+
+        <div>
+          <div class="secao-label">Resistências</div>
+          <div class="tipo-grid" id="resistencias"></div>
+        </div>
+
+        <div>
+          <div class="secao-label">Cadeia de Evolução</div>
+          <div class="evo-cadeia" id="evo-cadeia"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Arena -->
   <div class="arena" id="arena">
-    <h2>⚔️ Arena de Batalha</h2>
+    <div class="arena-top">
+      <span class="arena-titulo">⚔ Arena de Batalha</span>
+      <button class="btn-limpar" onclick="limparArena()">Limpar</button>
+    </div>
     <div class="arena-slots">
       <div class="slot" id="slot-1">
         <span class="slot-vazio">Busque um pokémon<br>e adicione aqui</span>
       </div>
-      <div class="vs">VS</div>
+      <div class="vs-label">VS</div>
       <div class="slot" id="slot-2">
         <span class="slot-vazio">Busque um pokémon<br>e adicione aqui</span>
       </div>
     </div>
-
-    <div class="arena-acoes">
-      <button class="btn-lutar" id="btn-lutar" onclick="batalhar()" disabled>Lutar!</button>
-      <button class="btn-limpar" onclick="limparArena()">Limpar</button>
+    <div class="arena-footer">
+      <button class="btn-lutar" id="btn-lutar" onclick="batalhar()" disabled>Lutar</button>
+      <div class="resultado" id="resultado"></div>
     </div>
-
-    <div class="resultado" id="resultado"></div>
   </div>
 
-  <script>
-    const BASE_URL = 'https://pokeapi.co/api/v2'
+</div>
 
-    const coresTipo = {
-      fire: '#F08030', water: '#6890F0', electric: '#F8D030',
-      grass: '#78C850', ice: '#98D8D8', fighting: '#C03028',
-      poison: '#A040A0', ground: '#E0C068', flying: '#A890F0',
-      psychic: '#F85888', bug: '#A8B820', rock: '#B8A038',
-      ghost: '#705898', dragon: '#7038F8', dark: '#705848',
-      steel: '#B8B8D0', fairy: '#EE99AC', normal: '#A8A878'
-    }
+<script>
+  const BASE = 'https://pokeapi.co/api/v2'
 
-    const nomeStat = {
-      hp: 'HP', attack: 'Ataque', defense: 'Defesa',
-      'special-attack': 'Sp. Ataque', 'special-defense': 'Sp. Defesa',
-      speed: 'Velocidade'
-    }
+  // Mapa de cor por tipo para o tema dinâmico
+  const COR_TIPO = {
+    fire:'#c44008', water:'#1a6cc4', electric:'#c49008', grass:'#2e8014',
+    ice:'#0e8888', fighting:'#901818', poison:'#681888', ground:'#906018',
+    flying:'#4038b0', psychic:'#b01850', bug:'#587010', rock:'#705830',
+    ghost:'#342068', dragon:'#300cb8', dark:'#241414', steel:'#484868',
+    fairy:'#882858', normal:'#484840'
+  }
 
-    // Guarda os pokémons em batalha e o atual da busca
-    let batalha = [null, null]
-    let pokemonAtual = null
+  // Tabela de efetividade de tipos
+  const EFETIVIDADE = {
+    normal:     { weak:['fighting'], immune:['ghost'], resist:[] },
+    fire:       { weak:['water','ground','rock'], immune:[], resist:['fire','grass','ice','bug','steel','fairy'] },
+    water:      { weak:['electric','grass'], immune:[], resist:['fire','water','ice','steel'] },
+    electric:   { weak:['ground'], immune:[], resist:['flying','steel','electric'] },
+    grass:      { weak:['fire','ice','poison','flying','bug'], immune:[], resist:['water','electric','grass','ground'] },
+    ice:        { weak:['fire','fighting','rock','steel'], immune:[], resist:['ice'] },
+    fighting:   { weak:['flying','psychic','fairy'], immune:[], resist:['bug','rock','dark'] },
+    poison:     { weak:['ground','psychic'], immune:[], resist:['grass','fighting','poison','bug','fairy'] },
+    ground:     { weak:['water','grass','ice'], immune:['electric'], resist:['poison','rock'] },
+    flying:     { weak:['electric','ice','rock'], immune:['ground'], resist:['grass','fighting','bug'] },
+    psychic:    { weak:['bug','ghost','dark'], immune:[], resist:['fighting','psychic'] },
+    bug:        { weak:['fire','flying','rock'], immune:[], resist:['grass','fighting','ground'] },
+    rock:       { weak:['water','grass','fighting','ground','steel'], immune:[], resist:['normal','fire','poison','flying'] },
+    ghost:      { weak:['ghost','dark'], immune:['normal','fighting'], resist:['poison','bug'] },
+    dragon:     { weak:['ice','dragon','fairy'], immune:[], resist:['fire','water','electric','grass'] },
+    dark:       { weak:['fighting','bug','fairy'], immune:['psychic'], resist:['ghost','dark'] },
+    steel:      { weak:['fire','fighting','ground'], immune:['poison'], resist:['normal','grass','ice','flying','psychic','bug','rock','dragon','steel','fairy'] },
+    fairy:      { weak:['poison','steel'], immune:['dragon'], resist:['fighting','bug','dark'] }
+  }
 
-    // ─── Cálculo de poder ─────────────────────────────────────────────────
-    // Fórmula: HP×1 + Ataque×1.5 + Defesa×1 + Velocidade×1.2
-    // Pesos maiores para stats ofensivos e de velocidade
-    function calcularPoder(stats) {
-      const get = nome => stats.find(s => s.stat.name === nome)?.base_stat || 0
-      return Math.round(
-        get('hp') * 1 +
-        get('attack') * 1.5 +
-        get('defense') * 1 +
-        get('special-attack') * 1.2 +
-        get('speed') * 1.2
-      )
-    }
+  let batalha = [null, null]
+  let pokemonAtual = null
+  let spritesAtual = { normal: '', shiny: '' }
+  let modoShiny = false
+  let flavorTexts = []
+  let jogoAtual = 0
 
-    // ─── Adicionar pokémon na arena ───────────────────────────────────────
-    function adicionarNaBatalha() {
-      if (!pokemonAtual) return
+  // ── Tema dinâmico por tipo ────────────────────────
+  function aplicarTema(tipo) {
+    const cor = COR_TIPO[tipo] || '#e3350d'
+    document.documentElement.style.setProperty('--accent', cor)
+    document.getElementById('bg-glow').style.background =
+      `radial-gradient(ellipse, ${cor} 0%, transparent 65%)`
+  }
 
-      // Preenche o slot vazio — slot 1 primeiro, depois slot 2
-      const slot = batalha[0] === null ? 0 : batalha[1] === null ? 1 : null
+  // ── Toggle shiny ─────────────────────────────────
+  function toggleShiny() {
+    modoShiny = !modoShiny
+    const img = document.getElementById('imagem')
+    const btn = document.getElementById('shiny-toggle')
+    img.style.opacity = '0'
+    setTimeout(() => {
+      img.src = modoShiny ? spritesAtual.shiny : spritesAtual.normal
+      img.classList.toggle('shiny-mode', modoShiny)
+      img.style.opacity = '1'
+    }, 150)
+    btn.classList.toggle('ativo', modoShiny)
+  }
 
-      if (slot === null) {
-        alert('A arena já está cheia! Clique em "Limpar" para recomeçar.')
-        return
-      }
-
-      batalha[slot] = pokemonAtual
-      renderizarSlot(slot)
-
-      // Mostra a arena e libera o botão de lutar se os dois slots estiverem cheios
-      document.getElementById('arena').style.display = 'block'
-      document.getElementById('resultado').textContent = ''
-      document.getElementById('slot-1').className = 'slot preenchido'
-      document.getElementById('slot-2').className = 'slot' + (batalha[1] ? ' preenchido' : '')
-
-      if (batalha[0] && batalha[1]) {
-        document.getElementById('btn-lutar').disabled = false
-      }
-    }
-
-    function renderizarSlot(index) {
-      const p = batalha[index]
-      const poder = calcularPoder(p.stats)
-      const el = document.getElementById(`slot-${index + 1}`)
-
-      el.innerHTML = `
-        <img src="${p.sprites.front_default}" alt="${p.name}">
-        <h3>${p.name}</h3>
-        <span class="poder-label">Poder total</span>
-        <span class="poder-valor">${poder}</span>
-      `
-      el.classList.add('preenchido')
-    }
-
-    // ─── Batalha ──────────────────────────────────────────────────────────
-    function batalhar() {
-      if (!batalha[0] || !batalha[1]) return
-
-      const poder0 = calcularPoder(batalha[0].stats)
-      const poder1 = calcularPoder(batalha[1].stats)
-
-      const slot1 = document.getElementById('slot-1')
-      const slot2 = document.getElementById('slot-2')
-      const resultado = document.getElementById('resultado')
-
-      // Remove classes anteriores
-      slot1.className = 'slot preenchido'
-      slot2.className = 'slot preenchido'
-
-      if (poder0 > poder1) {
-        slot1.className = 'slot vencedor'
-        slot2.className = 'slot perdedor'
-        resultado.innerHTML = `
-          <div class="emoji">🏆</div>
-          <span style="text-transform:capitalize">${batalha[0].name}</span> venceu!<br>
-          <small style="color:#888;font-weight:normal">${poder0} vs ${poder1} de poder</small>
-        `
-      } else if (poder1 > poder0) {
-        slot2.className = 'slot vencedor'
-        slot1.className = 'slot perdedor'
-        resultado.innerHTML = `
-          <div class="emoji">🏆</div>
-          <span style="text-transform:capitalize">${batalha[1].name}</span> venceu!<br>
-          <small style="color:#888;font-weight:normal">${poder1} vs ${poder0} de poder</small>
-        `
-      } else {
-        resultado.innerHTML = `
-          <div class="emoji">🤝</div>
-          Empate! Os dois têm ${poder0} de poder.
-        `
-      }
-
-      document.getElementById('btn-lutar').disabled = true
-    }
-
-    // ─── Limpar arena ─────────────────────────────────────────────────────
-    function limparArena() {
-      batalha = [null, null]
-      document.getElementById('slot-1').className = 'slot'
-      document.getElementById('slot-1').innerHTML = '<span class="slot-vazio">Busque um pokémon<br>e adicione aqui</span>'
-      document.getElementById('slot-2').className = 'slot'
-      document.getElementById('slot-2').innerHTML = '<span class="slot-vazio">Busque um pokémon<br>e adicione aqui</span>'
-      document.getElementById('resultado').textContent = ''
-      document.getElementById('btn-lutar').disabled = true
-    }
-
-    // ─── Evolução ─────────────────────────────────────────────────────────
-    function traduzirCondicao(detalhes) {
-      if (!detalhes || detalhes.length === 0) return ''
-      const d = detalhes[0]
-      if (d.min_level)     return `nível ${d.min_level}`
-      if (d.item)          return `item: ${d.item.name}`
-      if (d.held_item)     return `segurar: ${d.held_item.name}`
-      if (d.known_move)    return `movimento: ${d.known_move.name}`
-      if (d.location)      return `local: ${d.location.name}`
-      if (d.min_happiness) return `felicidade ${d.min_happiness}`
-      if (d.min_beauty)    return `beleza ${d.min_beauty}`
-      if (d.time_of_day)   return d.time_of_day === 'day' ? 'durante o dia' : 'à noite'
-      if (d.trigger?.name === 'trade') return 'troca'
-      return d.trigger?.name || ''
-    }
-
-    function extrairPassos(cadeia) {
-      const passos = []
-      function percorrer(no, nomePai) {
-        for (const evolui of no.evolves_to) {
-          passos.push({ de: nomePai, para: evolui.species.name, condicao: traduzirCondicao(evolui.evolution_details) })
-          percorrer(evolui, evolui.species.name)
-        }
-      }
-      percorrer(cadeia, cadeia.species.name)
-      return passos
-    }
-
-    async function buscarSprite(nome) {
-      try {
-        const res = await fetch(`${BASE_URL}/pokemon/${nome}`)
-        const dados = await res.json()
-        return dados.sprites.front_default
-      } catch { return '' }
-    }
-
-    async function buscarEvolucao(urlEspecie) {
-      const resEspecie = await fetch(urlEspecie)
-      const especie = await resEspecie.json()
-      const resCadeia = await fetch(especie.evolution_chain.url)
-      const cadeia = await resCadeia.json()
-      return cadeia.chain
-    }
-
-    // ─── Busca principal ──────────────────────────────────────────────────
-    async function buscar() {
-      const input = document.getElementById('input').value
-      const card = document.getElementById('card')
-      const erro = document.getElementById('erro')
-      const carregando = document.getElementById('carregando')
-
-      erro.textContent = ''
-      card.style.display = 'none'
-      carregando.textContent = 'Buscando...'
-
-      if (!input) { carregando.textContent = ''; return }
-
-      try {
-        const res = await fetch(`${BASE_URL}/pokemon/${input.toLowerCase().trim()}`)
-        if (!res.ok) throw new Error('Pokémon não encontrado!')
-        const dados = await res.json()
-
-        // Salva o pokémon atual para poder adicionar na batalha
-        pokemonAtual = dados
-
-        // Atualiza o botão dependendo se a arena está cheia
-        const btnBatalha = document.getElementById('btn-batalha')
-        btnBatalha.disabled = batalha[0] !== null && batalha[1] !== null
-        btnBatalha.textContent = batalha[0] === null ? '⚔️ Adicionar à batalha (slot 1)' :
-                                  batalha[1] === null ? '⚔️ Adicionar à batalha (slot 2)' :
-                                  '⚔️ Arena cheia — limpe para continuar'
-
-        document.getElementById('imagem').src = dados.sprites.front_default
-        document.getElementById('nome').textContent = dados.name
-
-        const tiposEl = document.getElementById('tipos')
-        tiposEl.innerHTML = dados.types.map(t =>
-          `<span class="tipo" style="background:${coresTipo[t.type.name] || '#888'}">${t.type.name}</span>`
-        ).join('')
-
-        const statsEl = document.getElementById('stats')
-        statsEl.innerHTML = dados.stats.map(s =>
-          `<div class="stat-linha">
-            <span style="width:100px">${nomeStat[s.stat.name] || s.stat.name}</span>
-            <strong>${s.base_stat}</strong>
-            <div class="stat-barra-fundo">
-              <div class="stat-barra" style="width:${Math.min(s.base_stat,150)/150*100}%"></div>
-            </div>
-          </div>`
-        ).join('')
-
-        const cadeia = await buscarEvolucao(dados.species.url)
-        const passos = extrairPassos(cadeia)
-        const evoCadeiaEl = document.getElementById('evo-cadeia')
-
-        if (passos.length === 0) {
-          evoCadeiaEl.innerHTML = '<span style="color:#aaa;font-size:0.85rem">Este pokémon não evolui.</span>'
-        } else {
-          const nomesUnicos = [...new Set([passos[0].de, ...passos.map(p => p.para)])]
-          const sprites = {}
-          await Promise.all(nomesUnicos.map(async nome => { sprites[nome] = await buscarSprite(nome) }))
-
-          const porOrigem = {}
-          for (const p of passos) {
-            if (!porOrigem[p.de]) porOrigem[p.de] = []
-            porOrigem[p.de].push(p)
-          }
-
-          let html = ''
-          const base = passos[0].de
-          html += `<div class="evo-passo">
-            <div class="evo-pokemon" onclick="document.getElementById('input').value='${base}';buscar()">
-              <img src="${sprites[base]}" alt="${base}"><span>${base}</span>
-            </div></div>`
-
-          for (const origem of Object.keys(porOrigem)) {
-            html += `<div class="evo-seta">→</div><div style="display:flex;flex-direction:column;gap:0.5rem">`
-            for (const evo of porOrigem[origem]) {
-              html += `<div class="evo-passo"><div style="display:flex;flex-direction:column;align-items:center">
-                <span class="evo-condicao">${evo.condicao}</span>
-                <div class="evo-pokemon" onclick="document.getElementById('input').value='${evo.para}';buscar()">
-                  <img src="${sprites[evo.para]}" alt="${evo.para}"><span>${evo.para}</span>
-                </div></div></div>`
-            }
-            html += `</div>`
-          }
-          evoCadeiaEl.innerHTML = html
-        }
-
-        carregando.textContent = ''
-        card.style.display = 'block'
-
-      } catch (e) {
-        carregando.textContent = ''
-        erro.textContent = e.message
-      }
-    }
-
-    document.getElementById('input').addEventListener('keydown', e => {
-      if (e.key === 'Enter') buscar()
+  // ── Descrição por jogo ───────────────────────────
+  function mostrarDescricao(index) {
+    jogoAtual = index
+    document.querySelectorAll('.jogo-btn').forEach((b, i) => {
+      b.classList.toggle('ativo', i === index)
     })
-  </script>
+    const entry = flavorTexts[index]
+    if (entry) {
+      document.getElementById('descricao').textContent =
+        entry.flavor_text.replace(/\f/g, ' ').replace(/\n/g, ' ')
+    }
+  }
 
+  // ── Calcular fraquezas e resistências ────────────
+  function calcularEfetividade(tipos) {
+    const mult = {}
+    const allTypes = Object.keys(EFETIVIDADE)
+    allTypes.forEach(t => { mult[t] = 1 })
+
+    tipos.forEach(tipoDefensor => {
+      const ef = EFETIVIDADE[tipoDefensor]
+      if (!ef) return
+      ef.weak.forEach(t => { mult[t] = (mult[t] || 1) * 2 })
+      ef.resist.forEach(t => { mult[t] = (mult[t] || 1) * 0.5 })
+      ef.immune.forEach(t => { mult[t] = 0 })
+    })
+
+    const fraquezas = [], resistencias = [], imunes = []
+    Object.entries(mult).forEach(([tipo, m]) => {
+      if (m > 1) fraquezas.push({ tipo, mult: m })
+      else if (m === 0) imunes.push({ tipo, mult: 0 })
+      else if (m < 1) resistencias.push({ tipo, mult: m })
+    })
+    return { fraquezas, resistencias, imunes }
+  }
+
+  function renderChips(lista, container) {
+    const el = document.getElementById(container)
+    if (lista.length === 0) { el.innerHTML = '<span style="font-size:0.75rem;color:var(--muted)">Nenhum</span>'; return }
+    el.innerHTML = lista.map(({ tipo, mult }) => `
+      <span class="tipo-chip tc-${tipo}">
+        ${tipo}
+        ${mult !== 1 ? `<span class="multiplicador">${mult === 0 ? '✕0' : mult > 1 ? `${mult}×` : `${mult}×`}</span>` : ''}
+      </span>
+    `).join('')
+  }
+
+  // ── Evolução ─────────────────────────────────────
+  function traduzirCondicao(det) {
+    if (!det || !det.length) return ''
+    const d = det[0]
+    if (d.min_level) return `lv.${d.min_level}`
+    if (d.item) return d.item.name
+    if (d.held_item) return d.held_item.name
+    if (d.min_happiness) return 'felicidade'
+    if (d.time_of_day) return d.time_of_day === 'day' ? 'dia' : 'noite'
+    if (d.trigger?.name === 'trade') return 'troca'
+    return d.trigger?.name || ''
+  }
+
+  function extrairPassos(cadeia) {
+    const passos = []
+    function rec(no, pai) {
+      for (const e of no.evolves_to) {
+        passos.push({ de: pai, para: e.species.name, condicao: traduzirCondicao(e.evolution_details) })
+        rec(e, e.species.name)
+      }
+    }
+    rec(cadeia, cadeia.species.name)
+    return passos
+  }
+
+  async function buscarSprite(nome) {
+    try {
+      const r = await fetch(`${BASE}/pokemon/${nome}`)
+      const d = await r.json()
+      return d.sprites.front_default
+    } catch { return '' }
+  }
+
+  // ── Cálculo de poder para batalha ────────────────
+  function calcularPoder(stats) {
+    const g = n => stats.find(s => s.stat.name === n)?.base_stat || 0
+    return Math.round(g('hp') + g('attack')*1.5 + g('defense') + g('special-attack')*1.2 + g('speed')*1.2)
+  }
+
+  // ── Batalha ──────────────────────────────────────
+  function renderizarSlot(i) {
+    const p = batalha[i]
+    const poder = calcularPoder(p.stats)
+    const el = document.getElementById(`slot-${i+1}`)
+    el.innerHTML = `
+      <img src="${p.sprites.front_default}" alt="${p.name}">
+      <h3>${p.name}</h3>
+      <span class="slot-poder-label">PODER</span>
+      <span class="slot-poder-valor">${poder}</span>
+    `
+    el.classList.add('preenchido')
+  }
+
+  function adicionarNaBatalha() {
+    if (!pokemonAtual) return
+    const slot = batalha[0] === null ? 0 : batalha[1] === null ? 1 : null
+    if (slot === null) { alert('Arena cheia! Limpe para continuar.'); return }
+    batalha[slot] = pokemonAtual
+    renderizarSlot(slot)
+    document.getElementById('arena').style.display = 'block'
+    document.getElementById('resultado').innerHTML = ''
+    if (batalha[0] && batalha[1]) document.getElementById('btn-lutar').disabled = false
+    atualizarBtnBatalha()
+  }
+
+  function atualizarBtnBatalha() {
+    const btn = document.getElementById('btn-batalha')
+    btn.disabled = batalha[0] !== null && batalha[1] !== null
+    btn.textContent = batalha[0] === null ? '⚔ Adicionar à arena — slot 1'
+      : batalha[1] === null ? '⚔ Adicionar à arena — slot 2'
+      : '⚔ Arena cheia — limpe para continuar'
+  }
+
+  function batalhar() {
+    if (!batalha[0] || !batalha[1]) return
+    const p0 = calcularPoder(batalha[0].stats)
+    const p1 = calcularPoder(batalha[1].stats)
+    const s1 = document.getElementById('slot-1')
+    const s2 = document.getElementById('slot-2')
+    s1.className = 'slot preenchido'
+    s2.className = 'slot preenchido'
+    renderizarSlot(0)
+    renderizarSlot(1)
+
+    const resultado = document.getElementById('resultado')
+    if (p0 > p1) {
+      s1.className = 'slot vencedor'
+      s2.className = 'slot perdedor'
+      resultado.innerHTML = `<div class="resultado-nome">🏆 ${batalha[0].name} venceu</div><div class="resultado-detalhe">${p0} vs ${p1} de poder</div>`
+    } else if (p1 > p0) {
+      s2.className = 'slot vencedor'
+      s1.className = 'slot perdedor'
+      resultado.innerHTML = `<div class="resultado-nome">🏆 ${batalha[1].name} venceu</div><div class="resultado-detalhe">${p1} vs ${p0} de poder</div>`
+    } else {
+      resultado.innerHTML = `<div class="resultado-nome">🤝 Empate!</div><div class="resultado-detalhe">ambos com ${p0} de poder</div>`
+    }
+    document.getElementById('btn-lutar').disabled = true
+  }
+
+  function limparArena() {
+    batalha = [null, null]
+    ;['slot-1','slot-2'].forEach(id => {
+      const el = document.getElementById(id)
+      el.className = 'slot'
+      el.innerHTML = '<span class="slot-vazio">Busque um pokémon<br>e adicione aqui</span>'
+    })
+    document.getElementById('resultado').innerHTML = ''
+    document.getElementById('btn-lutar').disabled = true
+    atualizarBtnBatalha()
+  }
+
+  // ── Busca principal ──────────────────────────────
+  async function buscar() {
+    const valor = document.getElementById('input').value.trim()
+    const card = document.getElementById('card')
+    const fb = document.getElementById('feedback')
+
+    fb.className = 'feedback'
+    fb.textContent = ''
+    card.style.display = 'none'
+    modoShiny = false
+    document.getElementById('shiny-toggle').classList.remove('ativo')
+
+    if (!valor) return
+    fb.textContent = 'Buscando...'
+
+    try {
+      // 1. Dados do pokémon
+      const res = await fetch(`${BASE}/pokemon/${valor.toLowerCase()}`)
+      if (!res.ok) throw new Error('Pokémon não encontrado. Tente outro nome ou número.')
+      const d = await res.json()
+      pokemonAtual = d
+
+      // Sprites
+      spritesAtual.normal = d.sprites.front_default
+      spritesAtual.shiny = d.sprites.front_shiny || d.sprites.front_default
+      const img = document.getElementById('imagem')
+      img.src = spritesAtual.normal
+      img.classList.remove('shiny-mode')
+
+      // ID e nome
+      document.getElementById('pokemon-id').textContent = `#${String(d.id).padStart(3,'0')}`
+      document.getElementById('nome').textContent = d.name
+
+      // Tipos
+      const tiposNomes = d.types.map(t => t.type.name)
+      document.getElementById('tipos').innerHTML = tiposNomes.map(t =>
+        `<span class="tipo tc-${t}">${t}</span>`
+      ).join('')
+
+      // Tema dinâmico pelo tipo principal
+      aplicarTema(tiposNomes[0])
+      document.getElementById('header-tag').textContent = tiposNomes.join(' · ').toUpperCase()
+
+      // Stats com animação
+      document.getElementById('stats').innerHTML = d.stats.map(s => {
+        const nomes = { hp:'HP', attack:'Ataque', defense:'Defesa', 'special-attack':'Sp. Atk', 'special-defense':'Sp. Def', speed:'Velocidade' }
+        return `<div class="stat-linha">
+          <span class="stat-nome">${nomes[s.stat.name] || s.stat.name}</span>
+          <span class="stat-valor">${s.base_stat}</span>
+          <div class="stat-barra-fundo">
+            <div class="stat-barra" data-w="${Math.min(s.base_stat,150)/150*100}"></div>
+          </div>
+        </div>`
+      }).join('')
+      // Anima as barras depois de renderizar
+      setTimeout(() => {
+        document.querySelectorAll('.stat-barra').forEach(b => {
+          b.style.width = b.dataset.w + '%'
+        })
+      }, 50)
+
+      // Fraquezas e resistências
+      const { fraquezas, resistencias, imunes } = calcularEfetividade(tiposNomes)
+      renderChips(fraquezas, 'fraquezas')
+      renderChips([...imunes, ...resistencias], 'resistencias')
+
+      // 2. Espécie — descrição + cadeia de evolução
+      const resEsp = await fetch(d.species.url)
+      const esp = await resEsp.json()
+
+      // Flavor texts em inglês (mais completo) filtrados e únicos
+      const rawTexts = esp.flavor_text_entries.filter(e => e.language.name === 'en')
+      const vistos = new Set()
+      flavorTexts = rawTexts.filter(e => {
+        const txt = e.flavor_text.replace(/\f/g,  ' ').replace(/\n/g, ' ')
+        if (vistos.has(txt)) return false
+        vistos.add(txt)
+        return true
+      })
+
+      // Botões de jogo
+      document.getElementById('jogo-selector').innerHTML = flavorTexts.slice(0, 6).map((e, i) =>
+        `<button class="jogo-btn" onclick="mostrarDescricao(${i})">${e.version.name}</button>`
+      ).join('')
+      mostrarDescricao(0)
+
+      // 3. Cadeia de evolução
+      const resCadeia = await fetch(esp.evolution_chain.url)
+      const cadeia = await resCadeia.json()
+      const passos = extrairPassos(cadeia.chain)
+      const evoCadeiaEl = document.getElementById('evo-cadeia')
+
+      if (passos.length === 0) {
+        evoCadeiaEl.innerHTML = '<span style="color:var(--muted);font-size:0.78rem">Este pokémon não evolui.</span>'
+      } else {
+        const nomes = [...new Set([passos[0].de, ...passos.map(p => p.para)])]
+        const sprites = {}
+        await Promise.all(nomes.map(async n => { sprites[n] = await buscarSprite(n) }))
+        const porOrigem = {}
+        for (const p of passos) {
+          if (!porOrigem[p.de]) porOrigem[p.de] = []
+          porOrigem[p.de].push(p)
+        }
+        const base = passos[0].de
+        let html = `<div class="evo-passo">
+          <div class="evo-pokemon" onclick="document.getElementById('input').value='${base}';buscar()">
+            <img src="${sprites[base]}" alt="${base}"><span>${base}</span>
+          </div></div>`
+        for (const orig of Object.keys(porOrigem)) {
+          html += `<div class="evo-seta">→</div><div style="display:flex;flex-direction:column;gap:0.4rem">`
+          for (const evo of porOrigem[orig]) {
+            html += `<div class="evo-passo"><div style="display:flex;flex-direction:column;align-items:center">
+              <span class="evo-condicao">${evo.condicao}</span>
+              <div class="evo-pokemon" onclick="document.getElementById('input').value='${evo.para}';buscar()">
+                <img src="${sprites[evo.para]}" alt="${evo.para}"><span>${evo.para}</span>
+              </div></div></div>`
+          }
+          html += '</div>'
+        }
+        evoCadeiaEl.innerHTML = html
+      }
+
+      atualizarBtnBatalha()
+      fb.textContent = ''
+      card.style.display = 'block'
+
+    } catch(e) {
+      fb.className = 'feedback erro'
+      fb.textContent = e.message
+    }
+  }
+
+  document.getElementById('input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') buscar()
+  })
+</script>
 </body>
 </html>
